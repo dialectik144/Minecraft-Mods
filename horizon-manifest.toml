@@ -1,0 +1,62 @@
+# AegisMenu bundle manifest.
+# NOTE: field names follow the proposal documented in README.md ("Assumptions").
+# They are the loader-facing contract we ship; keep them stable per major version.
+
+[hnmod]
+id = "aegis-menu"
+name = "AegisMenu"
+version = "0.1.0"
+description = "Native Rust mod menu: ClickGUI, HUD widgets, server-profile gate"
+license = "MIT"
+kind = "horizon-mixins"
+
+[target]
+game = "minecraft-java-26.3-wilderness-bound"
+port = "horizon-starling"
+abi = "arm64-v8a"
+graphics_api = "vulkan-1.3"
+min_android_api = 26
+
+[entry]
+library = "libaegis_menu.so"
+# C entry point exported by src/lib.rs. Must be called on the main thread.
+symbol = "aegis_entry"
+# Crash-safe kill switch: if this empty file exists next to the bundle
+# (or in the config dir), aegis_entry returns DISABLED without touching the game.
+disable_flag_file = "aegis-menu.disabled"
+
+[capabilities]
+# Conservative defaults; the loader may downgrade a tier it cannot honour.
+render_overlay = true
+input_hooks = ["touch", "keyboard", "gamepad"]
+config_import_export = ["saf-file", "internal-config-dir"]
+
+# Hook points we subscribe to. `binding` names are Starling-side mixin
+# anchors resolved by the loader; this crate only sees the trait
+# abstractions in src/hooks.rs, never raw offsets.
+[[hooks]]
+name = "on_frame"
+binding = "starling.frame.present"
+rate = "per-frame"
+
+[[hooks]]
+name = "on_input"
+binding = "starling.input.dispatch"
+rate = "event"
+
+[[hooks]]
+name = "on_server_join"
+binding = "starling.session.join"
+rate = "event"
+
+[[hooks]]
+name = "on_tick"
+binding = "starling.game.tick"
+rate = "20hz"
+
+[budgets]
+# Hard caps enforced in src/hooks.rs::FrameBudget (Mali-G615 MC2 target).
+max_draw_calls_per_frame = 256
+esp_max_radius_blocks = 128
+esp_max_entities = 64
+max_frame_time_ms_before_throttle = 26
