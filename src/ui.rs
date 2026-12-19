@@ -250,9 +250,14 @@ impl ClickGui {
     /// in the editor, widget drags claim touches before anything else.
     pub fn handle(&mut self, ev: &InputEvent) -> UiAction {
         match self.mode {
-            UiMode::BubbleOnly => match self.bubble.handle(ev) {
-                BubbleAction::OpenMenu => { self.open(); UiAction::None }
-                BubbleAction::None => UiAction::None,
+            UiMode::BubbleOnly => match ev {
+                // Controller/keyboard activation: Confirm (gamepad face
+                // button) or Enter opens the menu from the bubble.
+                InputEvent::Confirm | InputEvent::KeyEnter => { self.open(); UiAction::None }
+                _ => match self.bubble.handle(ev) {
+                    BubbleAction::OpenMenu => { self.open(); UiAction::None }
+                    BubbleAction::None => UiAction::None,
+                },
             },
             UiMode::HudEditor => {
                 match *ev {

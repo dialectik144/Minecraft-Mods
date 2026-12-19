@@ -287,6 +287,18 @@ fn unknown_server_denies_server_permitted_under_mod_friendly() {
 }
 
 #[test]
+fn controller_confirm_opens_menu_from_bubble() {
+    let mut gui = ClickGui::default();
+    assert_eq!(gui.mode, UiMode::BubbleOnly);
+    gui.handle(&InputEvent::Confirm); // gamepad face button
+    assert_eq!(gui.mode, UiMode::ClickGui, "controller Confirm opens ClickGUI");
+    gui.handle(&InputEvent::KeyEscape);
+    assert_eq!(gui.mode, UiMode::BubbleOnly);
+    gui.handle(&InputEvent::KeyEnter); // keyboard activation too
+    assert_eq!(gui.mode, UiMode::ClickGui);
+}
+
+#[test]
 fn toml_serialized_snapshot_reloads() {
     let mut rt = AegisRuntime::new();
     let mut w = MockWorld::sp_world();
