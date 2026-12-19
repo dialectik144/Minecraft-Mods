@@ -331,11 +331,29 @@ impl WorldView for NullWorld {
 ///
 /// Safety: caller guarantees NUL-terminated valid UTF-8 for the
 /// duration of the call (standard loader contract).
+#[cfg(target_os = "android")]
+extern "C" {
+    fn __android_log_print(prio: i32, tag: *const std::os::raw::c_char, fmt: *const std::os::raw::c_char, ...) -> i32;
+}
+
+#[cfg(target_os = "android")]
+fn diag_log(msg: &std::ffi::CString) {
+    const ANDROID_LOG_INFO: i32 = 4;
+    unsafe {
+        __android_log_print(ANDROID_LOG_INFO, b"AegisMenu\0".as_ptr() as *const std::os::raw::c_char,
+            b"%s\0".as_ptr() as *const std::os::raw::c_char, msg.as_ptr());
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn aegis_entry(config_dir: *const std::os::raw::c_char) -> i32 {
     if config_dir.is_null() { return 1; }
     let dir = unsafe { std::ffi::CStr::from_ptr(config_dir) }.to_string_lossy();
     let path = PathBuf::from(dir.as_ref());
+    #[cfg(target_os = "android")]
+    diag_log(&std::ffi::CString::new(format!(
+        "aegis_entry called: config_dir={} disabled={}",
+        path.display(), hooks::should_disable(&path))).unwrap_or_default());
     if hooks::should_disable(&path) { return 1; }
     // Real wiring (keeping the runtime alive for the session) belongs
     // to the loader adapter: it constructs `AegisRuntime`, calls
